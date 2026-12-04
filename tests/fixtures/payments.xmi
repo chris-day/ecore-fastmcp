@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xmi:XMI xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:pay="urn:payments" xmi:version="2.0">
+  <pay:Payment name="Primary payment" paymentId="PAY001" related="PAY002">
+    <debtor href="parties.custom#/" xsi:type="pay:Party"/>
+    <missing href="missing.custom#/" xsi:type="pay:Party"/>
+  </pay:Payment>
+  <pay:Payment name="Return payment" paymentId="PAY002" related="PAY001">
+    <debtor href="parties.custom#/" xsi:type="pay:Party"/>
+  </pay:Payment>
+</xmi:XMI>

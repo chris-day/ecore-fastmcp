@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ecore:EPackage xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="syntheticiso" nsURI="urn:test:iso20022" nsPrefix="iso" xmi:version="2.0">
+  <eClassifiers xsi:type="ecore:EClass" name="RepositoryItem">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" eSuperTypes="#//RepositoryItem" name="BusinessProcess">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="businessProcessTrace" eType="#//BusinessTransaction" upperBound="-1"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" eSuperTypes="#//RepositoryItem" name="BusinessTransaction">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="process" eType="#//BusinessProcess"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="participantRole" eType="#//BusinessRole" upperBound="-1"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="messageDefinition" eType="#//MessageDefinition"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="missing" eType="#//MessageDefinition"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" eSuperTypes="#//RepositoryItem" name="BusinessRole"/>
+  <eClassifiers xsi:type="ecore:EClass" eSuperTypes="#//RepositoryItem" name="MessageDefinition"/>
+</ecore:EPackage>

@@ -1,0 +1,59 @@
+[project]
+site_name = "EMF GraphRAG"
+site_description = "Read-only ISO 20022 and EMF model retrieval over FastMCP"
+site_url = "https://ecore-fastmcp.perdl.com/"
+repo_url = "https://github.com/chris-day/ecore-fastmcp"
+copyright = "Content released under <a href=\"https://github.com/chris-day/ecore-fastmcp/blob/main/LICENSE\">CC0 1.0</a> · <a href=\"#__consent\">Change cookie settings</a>"
+nav = [
+  { "Getting started" = "index.md" },
+  { "Tutorials" = [
+    { "Querying the ISO 20022 model" = "tutorials/iso20022.md" },
+    { "Synthetic payment fixture" = "tutorials/payment.md" },
+  ] },
+  { "How-to guides" = [
+    { "Deep Research integration" = "how-to/deep-research.md" },
+  ] },
+  { "Reference" = [
+    { "Model loading and identities" = "reference/models.md" },
+    { "MCP tools" = "reference/tools.md" },
+  ] },
+  { "Operations" = [
+    { "HTTP and direct HTTPS" = "operations/deployment.md" },
+    { "Privacy and browser requests" = "operations/privacy.md" },
+  ] },
+]
+
+[project.theme]
+favicon = "assets/images/favicon.png"
+font = false
+
+[project.extra]
+generator = false
+
+[project.extra.consent]
+title = "Cookie settings"
+description = "This documentation uses local fonts and assets. If you enable GitHub repository requests, the site may contact GitHub to show repository information. No analytics service is configured. You can change your choice at any time using the footer link."
+actions = ["accept", "reject", "manage"]
+
+[project.extra.consent.cookies.github]
+name = "GitHub repository requests"
+checked = false
+
+[project.plugins.llmstxt]
+markdown_description = "Developer documentation for loading Ecore and EMF resources, querying them through MCP, and operating the direct HTTPS server."
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+"Getting started" = ["index.md"]
+"Tutorials" = ["tutorials/iso20022.md", "tutorials/payment.md"]
+"How-to guides" = ["how-to/deep-research.md"]
+"Reference" = ["reference/models.md", "reference/tools.md"]
+"Operations" = ["operations/deployment.md", "operations/privacy.md"]
+
+[project.plugins.redirects.redirect_maps]
+"iso20022.md" = "tutorials/iso20022.md"
+"payment.md" = "tutorials/payment.md"
+"deep-research.md" = "how-to/deep-research.md"
+"models.md" = "reference/models.md"
+"tools.md" = "reference/tools.md"
+"deployment.md" = "operations/deployment.md"

@@ -1,0 +1,13 @@
+[model]
+metamodels = ["tests/fixtures/payment.ecore"]
+resources = ["tests/fixtures/payments.xmi", "tests/fixtures/parties.custom"]
+allowed_roots = ["tests/fixtures"]
+source_revision = "payment-v1"
+
+[server]
+host = "127.0.0.1"
+port = 8000
+citation_base_url = "https://starlord.perdl.com"
+
+[retrieval]
+mode = "keyword"

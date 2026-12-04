@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ecore:EPackage xmlns:xmi="http://www.omg.org/XMI" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="payments" nsURI="urn:payments" nsPrefix="pay" xmi:version="2.0">
+  <eClassifiers xsi:type="ecore:EClass" name="Entity">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" eSuperTypes="#//Entity" name="Party">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="code" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EClass" eSuperTypes="#//Entity" name="Payment">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="paymentId" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString" iD="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="debtor" eType="#//Party"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="related" eType="#//Payment" upperBound="-1"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="missing" eType="#//Party"/>
+  </eClassifiers>
+</ecore:EPackage>

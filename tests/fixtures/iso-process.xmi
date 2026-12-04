@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<iso:BusinessProcess xmlns:xmi="http://www.omg.org/XMI" xmlns:iso="urn:test:iso20022" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="PaymentInitiation" xmi:id="DUP" xmi:version="2.0">
+  <businessProcessTrace href="iso-transactions.custom#/0" xsi:type="iso:BusinessTransaction"/>
+  <businessProcessTrace href="iso-transactions.custom#/1" xsi:type="iso:BusinessTransaction"/>
+</iso:BusinessProcess>

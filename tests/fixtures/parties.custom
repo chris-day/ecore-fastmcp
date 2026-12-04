@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<pay:Party xmlns:xmi="http://www.omg.org/XMI" xmlns:pay="urn:payments" name="Alice Ltd" code="ALICE" xmi:version="2.0"/>

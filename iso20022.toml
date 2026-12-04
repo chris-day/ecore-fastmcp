@@ -1,0 +1,13 @@
+[model]
+metamodels = ["models/ISO20022.ecore"]
+resources = ["models/20260904_ISO20022_2013_eRepository.iso20022"]
+allowed_roots = ["models"]
+source_revision = "iso20022-2013-20260904"
+
+[server]
+host = "127.0.0.1"
+port = 8000
+citation_base_url = "https://starlord.perdl.com:8443"
+
+[retrieval]
+mode = "keyword"

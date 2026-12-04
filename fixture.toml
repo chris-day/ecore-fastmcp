@@ -1,0 +1,13 @@
+[model]
+metamodels = ["tests/fixtures/iso-fixture.ecore"]
+resources = ["tests/fixtures/iso-process.xmi", "tests/fixtures/iso-transactions.custom"]
+allowed_roots = ["tests/fixtures"]
+source_revision = "synthetic-iso-v1"
+
+[server]
+host = "127.0.0.1"
+port = 8000
+citation_base_url = "https://starlord.perdl.com"
+
+[retrieval]
+mode = "keyword"

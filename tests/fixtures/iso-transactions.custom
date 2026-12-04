@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xmi:XMI xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:iso="urn:test:iso20022" xmi:version="2.0">
+  <iso:BusinessTransaction name="Initiate Credit Transfer" participantRole="/2" messageDefinition="/3">
+    <process href="iso-process.xmi#/" xsi:type="iso:BusinessProcess"/>
+    <missing href="absent.custom#/" xsi:type="iso:MessageDefinition"/>
+  </iso:BusinessTransaction>
+  <iso:BusinessTransaction name="Confirm Credit Transfer">
+    <process href="iso-process.xmi#/" xsi:type="iso:BusinessProcess"/>
+  </iso:BusinessTransaction>
+  <iso:BusinessRole name="Debtor" xmi:id="DUP"/>
+  <iso:MessageDefinition name="CustomerCreditTransferInitiation"/>
+</xmi:XMI>
