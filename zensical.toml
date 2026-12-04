@@ -8,6 +8,7 @@ nav = [
   { "Getting started" = "index.md" },
   { "Tutorials" = [
     { "Querying the ISO 20022 model" = "tutorials/iso20022.md" },
+    { "Business Transaction competency questions" = "tutorials/business-transaction-competency-questions.md" },
     { "Synthetic payment fixture" = "tutorials/payment.md" },
   ] },
   { "How-to guides" = [
@@ -45,7 +46,7 @@ full_output = "llms-full.txt"
 
 [project.plugins.llmstxt.sections]
 "Getting started" = ["index.md"]
-"Tutorials" = ["tutorials/iso20022.md", "tutorials/payment.md"]
+"Tutorials" = ["tutorials/iso20022.md", "tutorials/business-transaction-competency-questions.md", "tutorials/payment.md"]
 "How-to guides" = ["how-to/deep-research.md"]
 "Reference" = ["reference/models.md", "reference/tools.md"]
 "Operations" = ["operations/deployment.md", "operations/privacy.md"]

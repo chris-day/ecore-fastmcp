@@ -28,6 +28,7 @@ Tested on Python 3.14.4 with PyEcore 0.15.2, FastMCP 4.2.6, and Zensical 0.1.5.
 ## Find your next step
 
 - [Query the ISO 20022 model](tutorials/iso20022.md) to download and explore the official e-Repository.
+- [Explore Business Transaction competency questions](tutorials/business-transaction-competency-questions.md) for model discovery, diagrams, and quality assessment.
 - [Connect Deep Research](how-to/deep-research.md) to use `search` and `fetch` as citable tools.
 - [Review model loading](reference/models.md) and [MCP tools](reference/tools.md) for configuration and API details.
 - [Operate direct HTTPS](operations/deployment.md) and [review browser requests](operations/privacy.md) before publication.
