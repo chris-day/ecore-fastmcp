@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import difflib
 import math
 import json
 import re
@@ -258,10 +259,26 @@ class Snapshot:
                              'unresolved': len(self.unresolved), 'objects_by_type': dict(sorted(counts.items()))},
                 'unresolved_references': self.unresolved}
 
+    def _resolve_type_id(self, type_id):
+        requested = type_id.strip()
+        if requested.startswith('Ecore type: '):
+            requested = requested.removeprefix('Ecore type: ').strip()
+        requested = requested.replace('#//', '#', 1)
+        if requested in self.types:
+            return requested
+        matches = [key for key, typ in self.types.items()
+                   if requested.casefold() in (key.casefold(), typ['name'].casefold())]
+        if len(matches) == 1:
+            return matches[0]
+        if matches:
+            raise ValueError(f'Ambiguous Ecore type {type_id!r}; use one of: {", ".join(sorted(matches))}')
+        names = sorted({typ['name'] for typ in self.types.values()})
+        suggestions = difflib.get_close_matches(requested, names, n=5, cutoff=0.5)
+        hint = f' Similar names: {", ".join(suggestions)}.' if suggestions else ''
+        raise ValueError(f'Unknown Ecore type {type_id!r}. Use a type name or an ID from ecore://schema.{hint}')
+
     def describe_type(self, type_id):
-        if type_id not in self.types:
-            raise ValueError(f'Unknown type: {type_id}')
-        return self.types[type_id]
+        return self.types[self._resolve_type_id(type_id)]
 
     def _title(self, node):
         a = node['attributes']
@@ -288,6 +305,8 @@ class Snapshot:
     def search_elements(self, query, type_id=None, limit=20):
         if not isinstance(limit, int) or not 1 <= limit <= 100:
             raise ValueError('limit must be 1..100')
+        if type_id is not None:
+            type_id = self._resolve_type_id(type_id)
         words = re.findall(r'\w+', query.lower())
         ranked = []
         query_vector = self._embedder.encode(query) if self._embeddings is not None else None

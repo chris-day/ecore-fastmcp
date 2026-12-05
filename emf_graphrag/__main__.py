@@ -33,12 +33,12 @@ def create_app(config):
 
     @mcp.tool(annotations=read_only)
     def describe_type(type_id: str) -> dict:
-        """Describe an Ecore classifier and its inherited features."""
+        """Describe an Ecore class by name (e.g. BusinessTransaction) or schema type ID."""
         return snapshot.describe_type(type_id)
 
     @mcp.tool(annotations=read_only)
     def search_elements(query: str, type_id: str | None = None, limit: int = 20) -> dict:
-        """Find model objects by exact ID, name, and keywords."""
+        """Find model objects by ID, name, or keywords; type_id accepts a class name or schema ID."""
         return snapshot.search_elements(query, type_id, limit)
 
     @mcp.tool(annotations=read_only)

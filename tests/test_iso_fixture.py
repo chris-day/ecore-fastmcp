@@ -33,6 +33,18 @@ def test_iso_fixture_graph():
     assert s.types['urn:test:iso20022#BusinessTransaction']['supertypes'] == ['urn:test:iso20022#RepositoryItem']
 
 
+def test_type_names_and_errors():
+    s = Snapshot(config_from_file(str(ROOT / 'fixture.toml')))
+    expected = 'urn:test:iso20022#BusinessTransaction'
+    assert s.describe_type('BusinessTransaction')['id'] == expected
+    assert s.describe_type(' urn:test:iso20022#//BusinessTransaction ')['id'] == expected
+    assert s.search_elements('Transfer', type_id='BusinessTransaction')['results'][0]['type_id'] == expected
+    with pytest.raises(ValueError, match='Similar names: BusinessTransaction'):
+        s.describe_type('BusinessTransacton')
+    with pytest.raises(ValueError, match='Unknown Ecore type'):
+        s.search_elements('transaction', type_id='MissingType')
+
+
 def test_http_client(tmp_path):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
@@ -88,6 +100,11 @@ def test_http_client(tmp_path):
                 assert len([e for e in neighborhood.structured_content['edges'] if e['reference'] == 'businessProcessTrace']) == 2
                 described = await client.call_tool('describe_type', {'type_id': 'urn:test:iso20022#BusinessProcess'})
                 assert described.structured_content['name'] == 'BusinessProcess'
+                short_name = await client.call_tool('describe_type', {'type_id': 'BusinessTransaction'})
+                assert short_name.structured_content['id'] == 'urn:test:iso20022#BusinessTransaction'
+                filtered = await client.call_tool('search_elements', {'query': 'Transfer', 'type_id': 'BusinessTransaction'})
+                assert all(row['type_id'] == 'urn:test:iso20022#BusinessTransaction'
+                           for row in filtered.structured_content['results'])
         asyncio.run(check())
     finally:
         proc.terminate()
