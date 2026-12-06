@@ -37,6 +37,14 @@ They demonstrate the potential for machine-actionable exploration,
 documentation generation and quality assessment of the ISO 20022
 Repository.
 
+!!! note "BusinessActivity is a conceptual term"
+
+    The ISO 20022 Ecore metamodel loaded by this server does not declare a
+    `BusinessActivity` class. Its `BusinessProcess` documentation describes
+    business activities, but an activity must not be treated as a separate
+    model object without a corresponding class or explicit relationship.
+    Inspect `ecore://schema` before mapping these questions to tool calls.
+
 ## 1. Business Model Discovery
 
 The initial questions focus on discovering model elements,

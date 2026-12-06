@@ -82,6 +82,12 @@ def _safe(value):
     return str(value)
 
 
+class TypeLookupError(ValueError):
+    def __init__(self, message, candidates=()):
+        super().__init__(message)
+        self.candidates = candidates
+
+
 class ScopedResourceSet(ResourceSet):
     def __init__(self, roots):
         super().__init__()
@@ -271,14 +277,22 @@ class Snapshot:
         if len(matches) == 1:
             return matches[0]
         if matches:
-            raise ValueError(f'Ambiguous Ecore type {type_id!r}; use one of: {", ".join(sorted(matches))}')
+            raise TypeLookupError(f'Ambiguous Ecore type {type_id!r}; use a full schema ID.', sorted(matches))
         names = sorted({typ['name'] for typ in self.types.values()})
         suggestions = difflib.get_close_matches(requested, names, n=5, cutoff=0.5)
         hint = f' Similar names: {", ".join(suggestions)}.' if suggestions else ''
-        raise ValueError(f'Unknown Ecore type {type_id!r}. Use a type name or an ID from ecore://schema.{hint}')
+        candidates = [key for name in suggestions for key, typ in self.types.items() if typ['name'] == name]
+        raise TypeLookupError(
+            f'Unknown Ecore type {type_id!r}. Use a type name or an ID from ecore://schema.{hint}',
+            candidates)
 
     def describe_type(self, type_id):
-        return self.types[self._resolve_type_id(type_id)]
+        try:
+            return self.types[self._resolve_type_id(type_id)]
+        except TypeLookupError as exc:
+            return {'found': False, 'query': type_id, 'message': str(exc),
+                    'suggestions': [{'id': key, 'name': self.types[key]['name']} for key in exc.candidates],
+                    'schema_resource': 'ecore://schema'}
 
     def _title(self, node):
         a = node['attributes']

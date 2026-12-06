@@ -8,7 +8,14 @@ from .core import Snapshot, config_from_file
 
 def create_app(config):
     snapshot = Snapshot(config)
-    mcp = FastMCP('EMF GraphRAG')
+    mcp = FastMCP('EMF GraphRAG', instructions=(
+        'This server exposes a read-only snapshot of Ecore types and EMF model objects. '
+        'Read ecore://schema to discover actual type IDs and model coverage before querying. '
+        'Do not infer Ecore classes or references from conceptual terms or diagrams. '
+        'Use describe_type to inspect a class; a found=false result means that class is absent '
+        'from the loaded metamodel. Use search_elements for instances and get_neighborhood '
+        'for resolved typed links. Cite records returned by search and fetch.'
+    ))
     read_only = {'readOnlyHint': True}
 
     @mcp.resource('ecore://schema')
@@ -33,7 +40,7 @@ def create_app(config):
 
     @mcp.tool(annotations=read_only)
     def describe_type(type_id: str) -> dict:
-        """Describe an Ecore class by name (e.g. BusinessTransaction) or schema type ID."""
+        """Describe an Ecore class by name or schema ID; absent classes return found=false and suggestions."""
         return snapshot.describe_type(type_id)
 
     @mcp.tool(annotations=read_only)

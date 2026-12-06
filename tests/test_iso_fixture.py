@@ -10,6 +10,7 @@ import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from emf_graphrag.core import Snapshot, config_from_file
+from emf_graphrag.__main__ import create_app
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,10 +40,15 @@ def test_type_names_and_errors():
     assert s.describe_type('BusinessTransaction')['id'] == expected
     assert s.describe_type(' urn:test:iso20022#//BusinessTransaction ')['id'] == expected
     assert s.search_elements('Transfer', type_id='BusinessTransaction')['results'][0]['type_id'] == expected
-    with pytest.raises(ValueError, match='Similar names: BusinessTransaction'):
-        s.describe_type('BusinessTransacton')
+    missing = s.describe_type('BusinessTransacton')
+    assert missing['found'] is False
+    assert missing['suggestions'][0] == {'id': expected, 'name': 'BusinessTransaction'}
+    assert missing['schema_resource'] == 'ecore://schema'
+    assert s.describe_type('BusinessActivity')['found'] is False
     with pytest.raises(ValueError, match='Unknown Ecore type'):
         s.search_elements('transaction', type_id='MissingType')
+    app = create_app(config_from_file(str(ROOT / 'fixture.toml')))
+    assert 'Read ecore://schema' in app.instructions
 
 
 def test_http_client(tmp_path):
@@ -71,6 +77,7 @@ def test_http_client(tmp_path):
 
         async def check():
             async with Client(endpoint) as client:
+                assert 'Read ecore://schema' in client.instructions
                 tools = {t.name: t for t in await client.list_tools()}
                 assert set(tools) == {'search', 'fetch', 'describe_type', 'search_elements', 'get_neighborhood'}
                 assert all(t.annotations.read_only_hint for t in tools.values())
@@ -102,6 +109,10 @@ def test_http_client(tmp_path):
                 assert described.structured_content['name'] == 'BusinessProcess'
                 short_name = await client.call_tool('describe_type', {'type_id': 'BusinessTransaction'})
                 assert short_name.structured_content['id'] == 'urn:test:iso20022#BusinessTransaction'
+                absent = await client.call_tool('describe_type', {'type_id': 'BusinessActivity'})
+                assert not absent.is_error
+                assert absent.structured_content['found'] is False
+                assert absent.structured_content['schema_resource'] == 'ecore://schema'
                 filtered = await client.call_tool('search_elements', {'query': 'Transfer', 'type_id': 'BusinessTransaction'})
                 assert all(row['type_id'] == 'urn:test:iso20022#BusinessTransaction'
                            for row in filtered.structured_content['results'])
