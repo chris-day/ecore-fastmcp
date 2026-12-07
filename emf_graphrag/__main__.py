@@ -1,13 +1,46 @@
 """Streamable HTTP MCP entry point."""
 import argparse
 import json
+import sys
+import threading
+import time
 from starlette.responses import HTMLResponse, PlainTextResponse
 from fastmcp import FastMCP
 from .core import Snapshot, config_from_file
 
 
-def create_app(config):
-    snapshot = Snapshot(config)
+class StartupProgress:
+    def __init__(self, heartbeat_seconds=15):
+        self.started = time.monotonic()
+        self.heartbeat_seconds = heartbeat_seconds
+        self.phase = 'starting'
+        self.lock = threading.Lock()
+        self.stopped = threading.Event()
+        self.thread = threading.Thread(target=self._heartbeat, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.stopped.set()
+        self.thread.join()
+
+    def report(self, message):
+        with self.lock:
+            self.phase = message
+            print(f'[startup +{time.monotonic() - self.started:.0f}s] {message}',
+                  file=sys.stderr, flush=True)
+
+    def _heartbeat(self):
+        while not self.stopped.wait(self.heartbeat_seconds):
+            with self.lock:
+                print(f'[startup +{time.monotonic() - self.started:.0f}s] Still working: {self.phase}',
+                      file=sys.stderr, flush=True)
+
+
+def create_app(config, progress=None):
+    snapshot = Snapshot(config, progress=progress)
     mcp = FastMCP('EMF GraphRAG', instructions=(
         'This server exposes a read-only snapshot of Ecore types and EMF model objects. '
         'Read ecore://schema to discover actual type IDs and model coverage before querying. '
@@ -74,8 +107,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--config', required=True)
     args = parser.parse_args()
-    config = config_from_file(args.config)
-    app = create_app(config)
+    with StartupProgress() as progress:
+        progress.report(f'Reading configuration {args.config}')
+        config = config_from_file(args.config)
+        app = create_app(config, progress=progress.report)
+        scheme = 'HTTPS' if config['server'].get('tls') else 'HTTP'
+        progress.report(f'Model loaded; starting {scheme} listener on '
+                        f'{config["server"]["host"]}:{config["server"]["port"]}/mcp')
     tls = config['server'].get('tls')
     uvicorn_config = {'ssl_certfile': str(tls['certfile']), 'ssl_keyfile': str(tls['keyfile'])} if tls else None
     app.run(transport='http', host=config['server']['host'], port=config['server']['port'],

@@ -21,6 +21,14 @@ The complete example is `iso20022-https.toml`. From the project root, start the 
 ksh scripts/run-server.ksh --config iso20022-https.toml
 ```
 
+The launcher writes elapsed-time startup progress to standard error. It reports
+metamodel loading, EMF parsing, cross-file link scanning, model object counts,
+reference counts, and the point at which the model is ready for the HTTP listener.
+During a long phase, a heartbeat repeats the current phase every 15 seconds.
+PyEcore parsing does not expose a reliable percentage, so this phase reports
+elapsed time rather than a percentage. The HTTP server's own log confirms when
+the listener is accepting connections.
+
 Certificate and key paths are resolved at startup and passed to Uvicorn. Use a certificate valid for the configured host name, and keep the private key readable only by the server account.
 
 A remote client connects to `https://starlord.perdl.com:8443/mcp`. HTTPS clients verify the certificate by default. The FastMCP client transport can send bearer authorization headers; the [client transport documentation](https://gofastmcp.com/docs/v3/clients/transports) describes that behavior. The installed FastMCP client verifies trusted HTTPS certificates by default.

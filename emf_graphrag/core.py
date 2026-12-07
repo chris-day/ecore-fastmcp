@@ -101,8 +101,9 @@ class ScopedResourceSet(ResourceSet):
 
 
 class Snapshot:
-    def __init__(self, cfg: dict):
+    def __init__(self, cfg: dict, progress=None):
         self.cfg = cfg
+        self._progress = progress or (lambda message: None)
         self.revision = cfg['model']['source_revision']
         self.rs = ScopedResourceSet(cfg['model']['allowed_roots'])
         self.rs.resource_factory['*'] = XMIResource
@@ -125,8 +126,14 @@ class Snapshot:
                 raise ValueError('retrieval.embedding_model is required in semantic mode')
             try:
                 from sentence_transformers import SentenceTransformer
+                self._progress('Loading the local embedding model')
                 self._embedder = SentenceTransformer(model_name, local_files_only=True)
-                self._embeddings = {key: self._embedder.encode(self._text(node)) for key, node in self.nodes.items()}
+                self._embeddings = {}
+                for index, (key, node) in enumerate(self.nodes.items(), 1):
+                    self._embeddings[key] = self._embedder.encode(self._text(node))
+                    if index % 25000 == 0:
+                        self._progress(f'Embedded {index:,} model objects')
+                self._progress(f'Embedded {len(self._embeddings):,} model objects')
             except Exception as exc:
                 raise RuntimeError(f'Embedding initialization failed: {exc}') from exc
         elif cfg['retrieval']['mode'] != 'keyword':
@@ -135,6 +142,7 @@ class Snapshot:
     def _load(self):
         model = self.cfg['model']
         for path in model['metamodels']:
+            self._progress(f'Loading Ecore metamodel {path.name}')
             res = self.rs.get_resource(URI(str(path)))
             for root in res.contents:
                 if isinstance(root, EPackage):
@@ -147,6 +155,7 @@ class Snapshot:
                                     'supertypes': [_type_id(s) for s in cls.eSuperTypes],
                                     'declared_features': [_feature(f) for f in cls.eStructuralFeatures],
                                     'features': [_feature(f) for f in cls.eAllStructuralFeatures()]}
+        self._progress(f'Loaded {len(self.types):,} Ecore classes')
         roots = model['allowed_roots']
         for logical, local in model.get('uri_mappings', {}).items():
             mapped = (roots[0] / local).resolve()
@@ -159,8 +168,10 @@ class Snapshot:
             path = pending.pop(0)
             if path in loaded:
                 continue
+            self._progress(f'Parsing EMF resource {path.name}')
             self.rs.get_resource(URI(str(path)))
             loaded.add(path)
+            self._progress(f'Scanning cross-file links in {path.name}')
             # XMI hrefs can name resources that are not explicit entry files.
             try:
                 for _, element in etree.iterparse(str(path), events=('end',), huge_tree=True):
@@ -180,6 +191,7 @@ class Snapshot:
                         del element.getparent()[0]
             except etree.XMLSyntaxError as exc:
                 raise ValueError(f'Invalid XML/XMI resource {path}: {exc}') from exc
+        self._progress(f'Loaded {len(loaded):,} EMF resource(s); indexing model objects')
         resources = list(self.rs.resources.values())
         for resource in resources:
             uri = resource.uri.plain
@@ -209,6 +221,10 @@ class Snapshot:
                 self.nodes[node_id] = {'id': node_id, 'type_id': _type_id(obj.eClass),
                     'source_uri': uri, 'fragment': str(fragment), 'explicit_id': explicit,
                     'source_revision': self.revision, 'attributes': attrs}
+                if len(self.nodes) % 25000 == 0:
+                    self._progress(f'Indexed {len(self.nodes):,} model objects')
+        self._progress(f'Indexed {len(self.nodes):,} model objects; resolving references')
+        processed = 0
         for resource in resources:
             if resource.uri.plain.endswith('.ecore'):
                 continue
@@ -216,6 +232,9 @@ class Snapshot:
                 source = self._objects.get(id(obj))
                 if source is None:
                     continue
+                processed += 1
+                if processed % 25000 == 0:
+                    self._progress(f'Checked references on {processed:,} objects; found {len(self.edges):,} links')
                 for feature in obj.eClass.eAllReferences():
                     try:
                         value = obj.eGet(feature)
@@ -241,6 +260,7 @@ class Snapshot:
                         self.edges.append(edge)
                         self.forward[source].append(edge)
                         self.reverse[resolved].append(edge)
+        self._progress(f'Found {len(self.edges):,} links; sorting and building evidence IDs')
         self.edges.sort(key=lambda e: (e['source'], e['reference'], e['index'], e['target']))
         for type_id in self.types:
             item_id = hashlib.sha256(f'{self.revision}\0schema\0{type_id}'.encode()).hexdigest()[:32]
@@ -250,6 +270,8 @@ class Snapshot:
             item_id = hashlib.sha256(f'{self.revision}\0{node_id}'.encode()).hexdigest()[:32]
             self._node_to_item[node_id] = item_id
             self._item_to_node[item_id] = node_id
+        self._progress(f'Model graph ready: {len(self.nodes):,} objects, {len(self.edges):,} links, '
+                       f'{len(self.unresolved):,} unresolved references')
 
     @staticmethod
     def _walk(resource):
