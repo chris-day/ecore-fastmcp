@@ -1,0 +1,17 @@
+[model]
+metamodels = ["models/ISO20022.ecore"]
+resources = ["models/DemoBP-BT-Dump.iso20022.xml.iso20022"]
+allowed_roots = ["models"]
+source_revision = "iso20022-DemoBP-BT-2018"
+
+[server]
+host = "192.168.1.160"
+port = 8443
+citation_base_url = "https://starlord.perdl.com:8443"
+
+[server.tls]
+certfile = "/var/abinitio/abinitio-app-hub/config/ssl/nginx-bundle.crt"
+keyfile = "/var/abinitio/abinitio-app-hub/config/ssl/perdl-nopassphrase.key"
+
+[retrieval]
+mode = "keyword"
