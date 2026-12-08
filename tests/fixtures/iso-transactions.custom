@@ -8,5 +8,5 @@
     <process href="iso-process.xmi#/" xsi:type="iso:BusinessProcess"/>
   </iso:BusinessTransaction>
   <iso:BusinessRole name="Debtor" xmi:id="DUP"/>
-  <iso:MessageDefinition name="CustomerCreditTransferInitiation"/>
+  <iso:MessageDefinition name="CustomerCreditTransferInitiation" xmi:id="MESSAGE-DEF"/>
 </xmi:XMI>

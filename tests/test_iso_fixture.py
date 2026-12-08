@@ -29,8 +29,20 @@ def test_iso_fixture_graph():
     assert s.nodes[tx]['source_uri'].endswith('iso-transactions.custom')
     assert any(e['reference'] == 'process' and e['target'] == process for e in s.neighborhood(tx)['edges'])
     assert s.neighborhood(process, limit=1)['truncated']
+    evidence_id = s._node_to_item[process]
+    assert s.neighborhood(evidence_id)['nodes'] == s.neighborhood(process)['nodes']
+    assert s.neighborhood(evidence_id)['edges'] == s.neighborhood(process)['edges']
+    message_id = next(n['id'] for n in s.nodes.values() if n['explicit_id'] == 'MESSAGE-DEF')
+    assert s.neighborhood('MESSAGE-DEF')['nodes'] == s.neighborhood(message_id)['nodes']
+    absent = s.neighborhood('not-in-loaded-resource')
+    assert absent['found'] is False
+    assert absent['nodes'] == []
+    assert 'model.resources' in absent['message']
     dup = [n for n in s.nodes.values() if n['explicit_id'] == 'DUP']
     assert len(dup) == 2 and dup[0]['id'] != dup[1]['id']
+    ambiguous = s.neighborhood('DUP')
+    assert ambiguous['found'] is False
+    assert ambiguous['matches'] == sorted(n['id'] for n in dup)
     assert s.types['urn:test:iso20022#BusinessTransaction']['supertypes'] == ['urn:test:iso20022#RepositoryItem']
 
 
@@ -105,6 +117,9 @@ def test_http_client(tmp_path):
                 node_id = graph.structured_content['results'][0]['id']
                 neighborhood = await client.call_tool('get_neighborhood', {'element_id': node_id})
                 assert len([e for e in neighborhood.structured_content['edges'] if e['reference'] == 'businessProcessTrace']) == 2
+                absent_node = await client.call_tool('get_neighborhood', {'element_id': 'not-in-loaded-resource'})
+                assert not absent_node.is_error
+                assert absent_node.structured_content['found'] is False
                 described = await client.call_tool('describe_type', {'type_id': 'urn:test:iso20022#BusinessProcess'})
                 assert described.structured_content['name'] == 'BusinessProcess'
                 short_name = await client.call_tool('describe_type', {'type_id': 'BusinessTransaction'})

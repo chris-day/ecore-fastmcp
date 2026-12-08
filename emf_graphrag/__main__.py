@@ -47,7 +47,9 @@ def create_app(config, progress=None):
         'Do not infer Ecore classes or references from conceptual terms or diagrams. '
         'Use describe_type to inspect a class; a found=false result means that class is absent '
         'from the loaded metamodel. Use search_elements for instances and get_neighborhood '
-        'for resolved typed links. Cite records returned by search and fetch.'
+        'for resolved typed links. get_neighborhood accepts a graph ID, evidence ID, or unique '
+        'XMI ID from the loaded snapshot; found=false means the ID is absent or ambiguous. '
+        'Cite records returned by search and fetch.'
     ))
     read_only = {'readOnlyHint': True}
 
@@ -84,7 +86,7 @@ def create_app(config, progress=None):
     @mcp.tool(annotations=read_only)
     def get_neighborhood(element_id: str, direction: str = 'both', reference_types: list[str] | None = None,
                          depth: int = 1, limit: int = 100) -> dict:
-        """Traverse directed typed references from a model object."""
+        """Traverse links by graph, evidence, or unique XMI ID; absent IDs return found=false."""
         return snapshot.neighborhood(element_id, direction, reference_types, depth, limit)
 
     @mcp.custom_route('/evidence/{item_id}', methods=['GET'])

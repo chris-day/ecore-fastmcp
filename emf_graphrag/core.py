@@ -116,6 +116,7 @@ class Snapshot:
         self._objects = {}
         self._item_to_node = {}
         self._node_to_item = {}
+        self._explicit_to_nodes = defaultdict(list)
         self._type_to_item = {}
         self._item_to_type = {}
         self._load()
@@ -221,6 +222,8 @@ class Snapshot:
                 self.nodes[node_id] = {'id': node_id, 'type_id': _type_id(obj.eClass),
                     'source_uri': uri, 'fragment': str(fragment), 'explicit_id': explicit,
                     'source_revision': self.revision, 'attributes': attrs}
+                if explicit:
+                    self._explicit_to_nodes[str(explicit)].append(node_id)
                 if len(self.nodes) % 25000 == 0:
                     self._progress(f'Indexed {len(self.nodes):,} model objects')
         self._progress(f'Indexed {len(self.nodes):,} model objects; resolving references')
@@ -401,11 +404,31 @@ class Snapshot:
                 'url': self._url(item_id), 'metadata': {'source_revision': self.revision,
                 'source_uri': node['source_uri'], 'fragment': node['fragment']}}
 
+    def _resolve_element_id(self, element_id):
+        if element_id in self.nodes:
+            return element_id, None
+        if element_id in self._item_to_node:
+            return self._item_to_node[element_id], None
+        matches = self._explicit_to_nodes.get(element_id, [])
+        if len(matches) == 1:
+            return matches[0], None
+        if matches:
+            return None, ('XMI ID occurs in more than one loaded element; use a full graph ID '
+                          'from search_elements.', matches)
+        return None, ('Element ID is not in the loaded model snapshot. Check the configured '
+                      'model.resources and source revision, or use search_elements to find '
+                      'an element in this snapshot.', [])
+
     def neighborhood(self, element_id, direction='both', reference_types=None, depth=1, limit=100):
-        if element_id not in self.nodes:
-            raise ValueError(f'Unknown element: {element_id}')
         if direction not in ('both', 'out', 'in') or not 0 <= depth <= 5 or not 1 <= limit <= 500:
             raise ValueError('Invalid traversal bounds or direction')
+        resolved, issue = self._resolve_element_id(element_id)
+        if issue:
+            message, matches = issue
+            return {'found': False, 'query': element_id, 'message': message,
+                    'source_revision': self.revision, 'matches': matches,
+                    'nodes': [], 'edges': [], 'unresolved': [], 'truncated': False}
+        element_id = resolved
         allowed = set(reference_types or [])
         seen = {element_id}; queue = deque([(element_id, 0)]); edges = []; truncated = False
         while queue:
