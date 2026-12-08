@@ -1,5 +1,6 @@
 import asyncio
 import json
+import signal
 import socket
 import subprocess
 import time
@@ -132,9 +133,15 @@ def test_http_client(tmp_path):
                 assert all(row['type_id'] == 'urn:test:iso20022#BusinessTransaction'
                            for row in filtered.structured_content['results'])
         asyncio.run(check())
+        proc.send_signal(signal.SIGINT)
+        stderr = proc.communicate(timeout=10)[1].decode()
+        assert proc.returncode in (0, 130)
+        assert 'KeyboardInterrupt' not in stderr
+        assert 'Interrupted; MCP server stopped.' in stderr or 'Finished server process' in stderr
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill(); proc.wait()
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill(); proc.wait()

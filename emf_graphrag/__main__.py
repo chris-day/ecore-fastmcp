@@ -109,18 +109,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--config', required=True)
     args = parser.parse_args()
-    with StartupProgress() as progress:
-        progress.report(f'Reading configuration {args.config}')
-        config = config_from_file(args.config)
-        app = create_app(config, progress=progress.report)
-        scheme = 'HTTPS' if config['server'].get('tls') else 'HTTP'
-        progress.report(f'Model loaded; starting {scheme} listener on '
-                        f'{config["server"]["host"]}:{config["server"]["port"]}/mcp')
-    tls = config['server'].get('tls')
-    uvicorn_config = {'ssl_certfile': str(tls['certfile']), 'ssl_keyfile': str(tls['keyfile'])} if tls else None
-    app.run(transport='http', host=config['server']['host'], port=config['server']['port'],
-            path='/mcp', show_banner=False, uvicorn_config=uvicorn_config)
+    try:
+        with StartupProgress() as progress:
+            progress.report(f'Reading configuration {args.config}')
+            config = config_from_file(args.config)
+            app = create_app(config, progress=progress.report)
+            scheme = 'HTTPS' if config['server'].get('tls') else 'HTTP'
+            progress.report(f'Model loaded; starting {scheme} listener on '
+                            f'{config["server"]["host"]}:{config["server"]["port"]}/mcp')
+        tls = config['server'].get('tls')
+        uvicorn_config = {'ssl_certfile': str(tls['certfile']), 'ssl_keyfile': str(tls['keyfile'])} if tls else None
+        app.run(transport='http', host=config['server']['host'], port=config['server']['port'],
+                path='/mcp', show_banner=False, uvicorn_config=uvicorn_config)
+    except KeyboardInterrupt:
+        print('Interrupted; MCP server stopped.', file=sys.stderr, flush=True)
+        return 130
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

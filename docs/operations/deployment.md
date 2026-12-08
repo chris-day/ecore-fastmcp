@@ -29,6 +29,10 @@ PyEcore parsing does not expose a reliable percentage, so this phase reports
 elapsed time rather than a percentage. The HTTP server's own log confirms when
 the listener is accepting connections.
 
+Press Ctrl-C to stop the server. During model loading, the launcher stops its
+progress reporter and exits with status 130 without a Python traceback. Once
+the listener is running, Uvicorn handles graceful shutdown.
+
 Certificate and key paths are resolved at startup and passed to Uvicorn. Use a certificate valid for the configured host name, and keep the private key readable only by the server account.
 
 A remote client connects to `https://starlord.perdl.com:8443/mcp`. HTTPS clients verify the certificate by default. The FastMCP client transport can send bearer authorization headers; the [client transport documentation](https://gofastmcp.com/docs/v3/clients/transports) describes that behavior. The installed FastMCP client verifies trusted HTTPS certificates by default.

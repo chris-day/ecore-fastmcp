@@ -1,5 +1,9 @@
 from pathlib import Path
+import sys
+
+import pytest
 from emf_graphrag.core import Snapshot, config_from_file
+from emf_graphrag import __main__ as entry
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,3 +28,21 @@ def test_payment_snapshot():
     assert item['url'] == fetched['url']
     assert 'payment-v1' in fetched['text']
     assert s.search('absent-nonsense')['results'] == []
+
+
+@pytest.mark.parametrize('phase', ['loading', 'serving'])
+def test_control_c_exits_without_traceback(monkeypatch, capsys, phase):
+    monkeypatch.setattr(sys, 'argv', ['emf_graphrag', '--config', str(ROOT / 'fixture.toml')])
+    if phase == 'loading':
+        def interrupted_load(*args, **kwargs):
+            raise KeyboardInterrupt
+        monkeypatch.setattr(entry, 'create_app', interrupted_load)
+    else:
+        class InterruptedServer:
+            def run(self, **kwargs):
+                raise KeyboardInterrupt
+        monkeypatch.setattr(entry, 'create_app', lambda *args, **kwargs: InterruptedServer())
+    assert entry.main() == 130
+    output = capsys.readouterr().err
+    assert 'Interrupted; MCP server stopped.' in output
+    assert 'Traceback' not in output
