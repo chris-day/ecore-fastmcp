@@ -48,8 +48,9 @@ def create_app(config, progress=None):
         'Use describe_type to inspect a class; a found=false result means that class is absent '
         'from the loaded metamodel. Use search_elements for instances and get_neighborhood '
         'for resolved typed links. get_neighborhood accepts a graph ID, evidence ID, or unique '
-        'XMI ID from the loaded snapshot; found=false means the ID is absent or ambiguous. '
-        'Cite records returned by search and fetch.'
+        'XMI ID from the loaded snapshot; depth must be 0..5 and limit 1..500. '
+        'fetch also accepts graph and unique XMI IDs. A found=false result means the request '
+        'could not be resolved; do not cite it. Cite resolved records returned by search and fetch.'
     ))
     read_only = {'readOnlyHint': True}
 
@@ -68,9 +69,10 @@ def create_app(config, progress=None):
     @mcp.tool(annotations=read_only, output_schema={
         'type': 'object', 'required': ['id', 'title', 'text', 'url'], 'properties': {
             'id': {'type': 'string'}, 'title': {'type': 'string'}, 'text': {'type': 'string'},
-            'url': {'type': 'string', 'format': 'uri'}, 'metadata': {'type': 'object'}}})
+            'url': {'type': ['string', 'null'], 'format': 'uri'}, 'metadata': {'type': 'object'},
+            'found': {'type': 'boolean'}}})
     def fetch(id: str) -> dict:
-        """Retrieve the complete evidence record for a search result ID."""
+        """Fetch evidence by search ID, graph ID, or unique XMI ID; missing IDs return found=false."""
         return snapshot.fetch(id)
 
     @mcp.tool(annotations=read_only)
@@ -86,14 +88,13 @@ def create_app(config, progress=None):
     @mcp.tool(annotations=read_only)
     def get_neighborhood(element_id: str, direction: str = 'both', reference_types: list[str] | None = None,
                          depth: int = 1, limit: int = 100) -> dict:
-        """Traverse links by graph, evidence, or unique XMI ID; absent IDs return found=false."""
+        """Traverse links by graph, evidence, or unique XMI ID; invalid requests return found=false."""
         return snapshot.neighborhood(element_id, direction, reference_types, depth, limit)
 
     @mcp.custom_route('/evidence/{item_id}', methods=['GET'])
     async def evidence(request):
-        try:
-            record = snapshot.fetch(request.path_params['item_id'])
-        except ValueError:
+        record = snapshot.fetch(request.path_params['item_id'])
+        if record.get('found') is False:
             return PlainTextResponse('Unknown evidence ID', status_code=404)
         body = '<!doctype html><html><head><meta charset="utf-8"><title>' + _escape(record['title']) + '</title></head><body><main><h1>' + _escape(record['title']) + '</h1><pre>' + _escape(record['text']) + '</pre></main></body></html>'
         return HTMLResponse(body)

@@ -378,11 +378,20 @@ class Snapshot:
         return {'results': results[:20]}
 
     def fetch(self, item_id):
+        if item_id in self.nodes or item_id in self._explicit_to_nodes:
+            node_id, issue = self._resolve_element_id(item_id)
+            if issue:
+                return self._missing_evidence(item_id, issue)
+            item_id = self._node_to_item[node_id]
+        elif item_id in self.types:
+            item_id = self._type_to_item[item_id]
         node_id = self._item_to_node.get(item_id)
         if node_id is None:
             type_id = self._item_to_type.get(item_id)
             if type_id is None:
-                raise ValueError(f'Unknown evidence ID: {item_id}')
+                return self._missing_evidence(item_id, (
+                    'ID is not in the loaded model snapshot. Use an ID from search or '
+                    'search_elements, and check the configured model.resources and source revision.', []))
             typ = self.types[type_id]
             return {'id': item_id, 'title': f'Ecore type: {typ["name"]}',
                     'text': json.dumps({'type': typ, 'source_revision': self.revision}, ensure_ascii=False, sort_keys=True, indent=2),
@@ -404,6 +413,12 @@ class Snapshot:
                 'url': self._url(item_id), 'metadata': {'source_revision': self.revision,
                 'source_uri': node['source_uri'], 'fragment': node['fragment']}}
 
+    def _missing_evidence(self, requested_id, issue):
+        message, matches = issue
+        return {'found': False, 'query': requested_id, 'id': requested_id,
+                'title': 'Evidence not found', 'text': message, 'url': None,
+                'metadata': {'source_revision': self.revision}, 'matches': matches}
+
     def _resolve_element_id(self, element_id):
         if element_id in self.nodes:
             return element_id, None
@@ -421,7 +436,11 @@ class Snapshot:
 
     def neighborhood(self, element_id, direction='both', reference_types=None, depth=1, limit=100):
         if direction not in ('both', 'out', 'in') or not 0 <= depth <= 5 or not 1 <= limit <= 500:
-            raise ValueError('Invalid traversal bounds or direction')
+            return {'found': False, 'query': element_id,
+                    'message': 'Invalid traversal arguments: direction must be both, out, or in; '
+                               'depth must be 0..5; limit must be 1..500.',
+                    'source_revision': self.revision, 'matches': [],
+                    'nodes': [], 'edges': [], 'unresolved': [], 'truncated': False}
         resolved, issue = self._resolve_element_id(element_id)
         if issue:
             message, matches = issue

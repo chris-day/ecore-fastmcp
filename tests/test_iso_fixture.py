@@ -9,7 +9,6 @@ from pathlib import Path
 import httpx
 import pytest
 from fastmcp import Client
-from fastmcp.exceptions import ToolError
 from emf_graphrag.core import Snapshot, config_from_file
 from emf_graphrag.__main__ import create_app
 
@@ -35,6 +34,13 @@ def test_iso_fixture_graph():
     assert s.neighborhood(evidence_id)['edges'] == s.neighborhood(process)['edges']
     message_id = next(n['id'] for n in s.nodes.values() if n['explicit_id'] == 'MESSAGE-DEF')
     assert s.neighborhood('MESSAGE-DEF')['nodes'] == s.neighborhood(message_id)['nodes']
+    assert s.fetch(message_id)['id'] == s.fetch(s._node_to_item[message_id])['id']
+    assert s.fetch('MESSAGE-DEF')['id'] == s.fetch(message_id)['id']
+    assert s.fetch('not-in-loaded-resource')['found'] is False
+    assert s.fetch('not-in-loaded-resource')['url'] is None
+    assert s.neighborhood(process, depth=6)['found'] is False
+    assert s.neighborhood(process, limit=501)['found'] is False
+    assert s.neighborhood(process, direction='sideways')['found'] is False
     absent = s.neighborhood('not-in-loaded-resource')
     assert absent['found'] is False
     assert absent['nodes'] == []
@@ -44,6 +50,7 @@ def test_iso_fixture_graph():
     ambiguous = s.neighborhood('DUP')
     assert ambiguous['found'] is False
     assert ambiguous['matches'] == sorted(n['id'] for n in dup)
+    assert s.fetch('DUP')['matches'] == ambiguous['matches']
     assert s.types['urn:test:iso20022#BusinessTransaction']['supertypes'] == ['urn:test:iso20022#RepositoryItem']
 
 
@@ -108,16 +115,27 @@ def test_http_client(tmp_path):
                 assert fetched.structured_content['url'] == item['url']
                 empty = await client.call_tool('search', {'query': 'never-exists-xyz'})
                 assert empty.structured_content == {'results': []}
-                with pytest.raises(ToolError, match='Unknown evidence ID'):
-                    await client.call_tool('fetch', {'id': 'bad-id'})
+                missing_fetch = await client.call_tool('fetch', {'id': 'bad-id'})
+                assert not missing_fetch.is_error
+                assert missing_fetch.structured_content['found'] is False
                 assert 'businessProcessTrace' in fetched.structured_content['text']
                 evidence = httpx.get(f'http://127.0.0.1:{port}/evidence/{item["id"]}')
                 assert evidence.status_code == 200
                 assert 'PaymentInitiation' in evidence.text
                 graph = await client.call_tool('search_elements', {'query': 'PaymentInitiation'})
                 node_id = graph.structured_content['results'][0]['id']
+                by_graph_id = await client.call_tool('fetch', {'id': node_id})
+                assert not by_graph_id.is_error
+                assert by_graph_id.structured_content['id'] == item['id']
                 neighborhood = await client.call_tool('get_neighborhood', {'element_id': node_id})
                 assert len([e for e in neighborhood.structured_content['edges'] if e['reference'] == 'businessProcessTrace']) == 2
+                invalid_depth = await client.call_tool('get_neighborhood', {'element_id': node_id, 'depth': 6})
+                assert not invalid_depth.is_error
+                assert invalid_depth.structured_content['found'] is False
+                assert '0..5' in invalid_depth.structured_content['message']
+                invalid_limit = await client.call_tool('get_neighborhood', {'element_id': node_id, 'limit': 501})
+                assert not invalid_limit.is_error
+                assert invalid_limit.structured_content['found'] is False
                 absent_node = await client.call_tool('get_neighborhood', {'element_id': 'not-in-loaded-resource'})
                 assert not absent_node.is_error
                 assert absent_node.structured_content['found'] is False
