@@ -5,6 +5,7 @@ allowed_roots = ["models"]
 source_revision = "iso20022-2013-20260904"
 
 [server]
+service_name = "ecore-fastmcp"
 host = "192.168.1.160"
 port = 8443
 citation_base_url = "https://starlord.perdl.com:8443"

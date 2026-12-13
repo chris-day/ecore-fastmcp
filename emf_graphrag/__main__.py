@@ -1,11 +1,13 @@
 """Streamable HTTP MCP entry point."""
 import argparse
+from copy import deepcopy
 import json
 import sys
 import threading
 import time
 from starlette.responses import HTMLResponse, PlainTextResponse
 from fastmcp import FastMCP
+from uvicorn.config import LOGGING_CONFIG
 from .core import Snapshot, config_from_file
 
 
@@ -106,6 +108,14 @@ def _escape(value):
     return html.escape(value)
 
 
+def _uvicorn_logging_config(service_name):
+    config = deepcopy(LOGGING_CONFIG)
+    for formatter in ('default', 'access'):
+        config['formatters'][formatter]['fmt'] = (
+            f'{service_name}:' + config['formatters'][formatter]['fmt'])
+    return config
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--config', required=True)
@@ -119,7 +129,9 @@ def main():
             progress.report(f'Model loaded; starting {scheme} listener on '
                             f'{config["server"]["host"]}:{config["server"]["port"]}/mcp')
         tls = config['server'].get('tls')
-        uvicorn_config = {'ssl_certfile': str(tls['certfile']), 'ssl_keyfile': str(tls['keyfile'])} if tls else None
+        uvicorn_config = {'log_config': _uvicorn_logging_config(config['server']['service_name'])}
+        if tls:
+            uvicorn_config.update(ssl_certfile=str(tls['certfile']), ssl_keyfile=str(tls['keyfile']))
         app.run(transport='http', host=config['server']['host'], port=config['server']['port'],
                 path='/mcp', show_banner=False, uvicorn_config=uvicorn_config)
     except KeyboardInterrupt:

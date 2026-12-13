@@ -6,6 +6,7 @@ For direct HTTPS, configure Uvicorn through the server's TLS fields. FastMCP ser
 
 ```toml
 [server]
+service_name = "mdr-fastmcp"
 host = "0.0.0.0"
 port = 8443
 citation_base_url = "https://starlord.perdl.com:8443"
@@ -20,6 +21,14 @@ The complete example is `iso20022-https.toml`. From the project root, start the 
 ```sh
 ksh scripts/run-server.ksh --config iso20022-https.toml
 ```
+
+`server.service_name` prefixes Uvicorn startup, error, and access log lines.
+For example, `service_name = "mdr-fastmcp"` produces
+`mdr-fastmcp:INFO:     Started server process [101900]` (with the actual process ID).
+Existing configurations default to `ecore-fastmcp`. Names must start with a letter,
+contain only letters, digits, dots, underscores, or hyphens, and be at most 64
+characters. The prefix is limited to Uvicorn logs; model-loading progress retains
+its existing elapsed-time format.
 
 The launcher writes elapsed-time startup progress to standard error. It reports
 metamodel loading, EMF parsing, cross-file link scanning, model object counts,

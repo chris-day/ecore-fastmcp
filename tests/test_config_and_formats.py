@@ -15,6 +15,26 @@ def test_distinct_configurations_and_schema_items():
     item = iso.search('BusinessProcess')['results'][0]
     assert 'Ecore type' in iso.fetch(item['id'])['title']
     assert iso.schema()['coverage']['objects'] == 5
+    assert config_from_file(str(ROOT / 'fixture.toml'))['server']['service_name'] == 'ecore-fastmcp'
+
+
+@pytest.mark.parametrize('name', ['', '9starts-with-digit', 'has space', 'bad:colon',
+                                  'line\nbreak', 'x' * 65, 42, True])
+def test_service_name_rejects_invalid_values(tmp_path, name):
+    import json
+    config = tmp_path / 'config.toml'
+    fixture = ROOT / 'tests' / 'fixtures'
+    toml_value = json.dumps(name) if not isinstance(name, bool) else str(name).lower()
+    config.write_text(f'''[model]
+metamodels = ["{fixture / 'iso-fixture.ecore'}"]
+resources = ["{fixture / 'iso-process.xmi'}"]
+allowed_roots = ["{fixture}"]
+[server]
+service_name = {toml_value}
+citation_base_url = "https://example.test"
+''')
+    with pytest.raises(ValueError, match='server.service_name'):
+        config_from_file(str(config))
 
 
 def test_config_relative_paths_spaces_and_missing_file(tmp_path, monkeypatch):

@@ -17,6 +17,10 @@ from pyecore.resources import ResourceSet, URI
 from pyecore.resources.xmi import XMIResource
 
 
+DEFAULT_SERVICE_NAME = 'ecore-fastmcp'
+SERVICE_NAME_PATTERN = re.compile(r'[A-Za-z][A-Za-z0-9_.-]{0,63}\Z')
+
+
 def config_from_file(filename: str) -> dict:
     path = Path(filename).resolve(strict=True)
     with path.open('rb') as stream:
@@ -39,6 +43,10 @@ def config_from_file(filename: str) -> dict:
     server = cfg.setdefault('server', {})
     server.setdefault('host', '127.0.0.1')
     server.setdefault('port', 8000)
+    service_name = server.setdefault('service_name', DEFAULT_SERVICE_NAME)
+    if not isinstance(service_name, str) or not SERVICE_NAME_PATTERN.fullmatch(service_name):
+        raise ValueError('server.service_name must be 1–64 characters: start with a letter, '
+                         'then use only letters, digits, dots, underscores, or hyphens')
     base = server.get('citation_base_url', '')
     if not base or urlparse(base).scheme != 'https' or not urlparse(base).netloc:
         raise ValueError('server.citation_base_url must be an absolute HTTPS URL')

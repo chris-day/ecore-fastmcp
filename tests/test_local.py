@@ -1,9 +1,12 @@
 from pathlib import Path
+import logging
 import sys
 
 import pytest
 from emf_graphrag.core import Snapshot, config_from_file
 from emf_graphrag import __main__ as entry
+from uvicorn.config import LOGGING_CONFIG
+from uvicorn.logging import DefaultFormatter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,6 +31,17 @@ def test_payment_snapshot():
     assert item['url'] == fetched['url']
     assert 'payment-v1' in fetched['text']
     assert s.search('absent-nonsense')['results'] == []
+
+
+def test_uvicorn_logging_prefix_preserves_default_configuration():
+    config = entry._uvicorn_logging_config('mdr-fastmcp')
+    assert config['formatters']['default']['fmt'] == 'mdr-fastmcp:%(levelprefix)s %(message)s'
+    assert config['formatters']['access']['fmt'].startswith('mdr-fastmcp:%(levelprefix)s ')
+    assert config['loggers']['uvicorn.error']['level'] == 'INFO'
+    assert LOGGING_CONFIG['formatters']['default']['fmt'] == '%(levelprefix)s %(message)s'
+    error = logging.LogRecord('uvicorn.error', logging.ERROR, __file__, 1, 'sample failure', (), None)
+    formatter = DefaultFormatter(fmt=config['formatters']['default']['fmt'], use_colors=False)
+    assert formatter.format(error) == 'mdr-fastmcp:ERROR:    sample failure'
 
 
 @pytest.mark.parametrize('phase', ['loading', 'serving'])

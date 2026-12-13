@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import signal
 import socket
 import subprocess
@@ -77,9 +78,9 @@ def test_http_client(tmp_path):
         port = sock.getsockname()[1]
     config = tmp_path / 'fixture.toml'
     fixture = ROOT / 'tests' / 'fixtures'
-    config.write_text(f'''[model]\nmetamodels = ["{fixture / 'iso-fixture.ecore'}"]\nresources = ["{fixture / 'iso-process.xmi'}", "{fixture / 'iso-transactions.custom'}"]\nallowed_roots = ["{fixture}"]\nsource_revision = "synthetic-iso-v1"\n[server]\nhost = "127.0.0.1"\nport = {port}\ncitation_base_url = "https://example.test"\n[retrieval]\nmode = "keyword"\n''')
+    config.write_text(f'''[model]\nmetamodels = ["{fixture / 'iso-fixture.ecore'}"]\nresources = ["{fixture / 'iso-process.xmi'}", "{fixture / 'iso-transactions.custom'}"]\nallowed_roots = ["{fixture}"]\nsource_revision = "synthetic-iso-v1"\n[server]\nservice_name = "mdr-fastmcp"\nhost = "127.0.0.1"\nport = {port}\ncitation_base_url = "https://example.test"\n[retrieval]\nmode = "keyword"\n''')
     proc = subprocess.Popen(['ksh', str(ROOT / 'scripts/run-server.ksh'), '--config', str(config)], cwd=tmp_path,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         endpoint = f'http://127.0.0.1:{port}/mcp'
         for _ in range(60):
@@ -152,8 +153,12 @@ def test_http_client(tmp_path):
                            for row in filtered.structured_content['results'])
         asyncio.run(check())
         proc.send_signal(signal.SIGINT)
-        stderr = proc.communicate(timeout=10)[1].decode()
+        stdout, stderr = (output.decode() for output in proc.communicate(timeout=10))
         assert proc.returncode in (0, 130)
+        assert re.search(rf'^mdr-fastmcp:INFO:     Started server process \[{proc.pid}\]$',
+                         stderr, re.MULTILINE)
+        assert re.search(r'^mdr-fastmcp:INFO:     127\.0\.0\.1:\d+ - "POST /mcp HTTP/1\.1" 200 OK$',
+                         stdout, re.MULTILINE)
         assert 'KeyboardInterrupt' not in stderr
         assert 'Interrupted; MCP server stopped.' in stderr or 'Finished server process' in stderr
     finally:
