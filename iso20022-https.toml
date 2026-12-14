@@ -1,8 +1,8 @@
 [model]
 metamodels = ["models/ISO20022.ecore"]
-resources = ["models/20260904_ISO20022_2013_eRepository.iso20022"]
+resources = ["models/20261210_ISO20022_eRepository.iso20022"]
 allowed_roots = ["models"]
-source_revision = "iso20022-2013-20260904"
+source_revision = "iso20022-2013-20261210"
 
 [server]
 service_name = "ecore-fastmcp"
@@ -10,7 +10,7 @@ host = "192.168.1.160"
 port = 8443
 citation_base_url = "https://starlord.perdl.com:8443"
 # Optional: seconds between startup heartbeats (default 30); use "never" to disable.
-startup_heartbeat_seconds = 30
+startup_heartbeat_seconds = "never"
 
 [server.tls]
 certfile = "/var/abinitio/abinitio-app-hub/config/ssl/nginx-bundle.crt"

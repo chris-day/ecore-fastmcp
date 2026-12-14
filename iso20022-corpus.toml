@@ -1,0 +1,20 @@
+[model]
+metamodels = ["models/ISO20022.ecore"]
+resources = ["models/ISO20022_corpus_draft_v1.4.2.iso20022"]
+allowed_roots = ["models"]
+source_revision = "iso20022-2013-corpus-1.4.2"
+
+[server]
+service_name = "ecore-fastmcp"
+host = "192.168.1.160"
+port = 8443
+citation_base_url = "https://starlord.perdl.com:8443"
+# Optional: seconds between startup heartbeats (default 30); use "never" to disable.
+startup_heartbeat_seconds = "never"
+
+[server.tls]
+certfile = "/var/abinitio/abinitio-app-hub/config/ssl/nginx-bundle.crt"
+keyfile = "/var/abinitio/abinitio-app-hub/config/ssl/perdl-nopassphrase.key"
+
+[retrieval]
+mode = "keyword"
