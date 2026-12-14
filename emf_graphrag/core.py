@@ -12,7 +12,7 @@ from pathlib import Path
 from lxml import etree
 from urllib.parse import quote, urlparse
 
-from pyecore.ecore import EPackage, EReference, EAttribute, EProxy
+from pyecore.ecore import EPackage, EReference, EAttribute, EEnum, EEnumLiteral, EProxy
 from pyecore.resources import ResourceSet, URI
 from pyecore.resources.xmi import XMIResource
 
@@ -87,7 +87,24 @@ def _feature(feature):
 def _safe(value):
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
+    if isinstance(value, EEnumLiteral):
+        return value.literal if value.literal is not None else value.name
     return str(value)
+
+
+def _decode_enum_literals(package):
+    """Teach loaded Ecore enums to accept their declared XMI literal strings."""
+    for classifier in package.eClassifiers:
+        if not isinstance(classifier, EEnum):
+            continue
+        by_literal = {item.literal: item for item in classifier.eLiterals
+                      if item.literal is not None}
+        original_from_string = classifier.from_string
+
+        def from_string(value, *, literals=by_literal, original=original_from_string):
+            return literals[value] if value in literals else original(value)
+
+        classifier.from_string = from_string
 
 
 class TypeLookupError(ValueError):
@@ -157,6 +174,7 @@ class Snapshot:
                 if isinstance(root, EPackage):
                     for package in _packages(root):
                         self.rs.metamodel_registry[package.nsURI] = package
+                        _decode_enum_literals(package)
                         for cls in package.eClassifiers:
                             if hasattr(cls, 'eStructuralFeatures'):
                                 self.types[_type_id(cls)] = {
