@@ -47,6 +47,13 @@ def config_from_file(filename: str) -> dict:
     if not isinstance(service_name, str) or not SERVICE_NAME_PATTERN.fullmatch(service_name):
         raise ValueError('server.service_name must be 1–64 characters: start with a letter, '
                          'then use only letters, digits, dots, underscores, or hyphens')
+    heartbeat = server.setdefault('startup_heartbeat_seconds', 30)
+    if heartbeat == 'never':
+        server['startup_heartbeat_seconds'] = None
+    elif (isinstance(heartbeat, bool) or not isinstance(heartbeat, (int, float))
+          or not math.isfinite(heartbeat) or heartbeat <= 0):
+        raise ValueError('server.startup_heartbeat_seconds must be a positive number '
+                         'of seconds or "never"')
     base = server.get('citation_base_url', '')
     if not base or urlparse(base).scheme != 'https' or not urlparse(base).netloc:
         raise ValueError('server.citation_base_url must be an absolute HTTPS URL')

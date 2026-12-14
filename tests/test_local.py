@@ -1,6 +1,7 @@
 from pathlib import Path
 import logging
 import sys
+import time
 
 import pytest
 from emf_graphrag.core import Snapshot, config_from_file
@@ -42,6 +43,22 @@ def test_uvicorn_logging_prefix_preserves_default_configuration():
     error = logging.LogRecord('uvicorn.error', logging.ERROR, __file__, 1, 'sample failure', (), None)
     formatter = DefaultFormatter(fmt=config['formatters']['default']['fmt'], use_colors=False)
     assert formatter.format(error) == 'mdr-fastmcp:ERROR:    sample failure'
+
+
+def test_startup_heartbeat_can_be_disabled_or_configured(capsys):
+    with entry.StartupProgress(heartbeat_seconds=None) as progress:
+        progress.report('Loading model')
+        assert progress.thread is None
+    assert 'Still working' not in capsys.readouterr().err
+
+    output = ''
+    with entry.StartupProgress(heartbeat_seconds=0.01) as progress:
+        progress.report('Loading model')
+        deadline = time.monotonic() + 1
+        while 'Still working: Loading model' not in output and time.monotonic() < deadline:
+            time.sleep(0.01)
+            output += capsys.readouterr().err
+    assert 'Still working: Loading model' in output
 
 
 @pytest.mark.parametrize('phase', ['loading', 'serving'])

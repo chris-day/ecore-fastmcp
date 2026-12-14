@@ -12,21 +12,28 @@ from .core import Snapshot, config_from_file
 
 
 class StartupProgress:
-    def __init__(self, heartbeat_seconds=15):
+    def __init__(self, heartbeat_seconds=30):
         self.started = time.monotonic()
         self.heartbeat_seconds = heartbeat_seconds
         self.phase = 'starting'
         self.lock = threading.Lock()
         self.stopped = threading.Event()
-        self.thread = threading.Thread(target=self._heartbeat, daemon=True)
+        self.thread = None
 
     def __enter__(self):
-        self.thread.start()
+        if self.heartbeat_seconds is not None:
+            self.start_heartbeat(self.heartbeat_seconds)
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.stopped.set()
-        self.thread.join()
+        if self.thread is not None:
+            self.thread.join()
+
+    def start_heartbeat(self, seconds):
+        self.heartbeat_seconds = seconds
+        self.thread = threading.Thread(target=self._heartbeat, daemon=True)
+        self.thread.start()
 
     def report(self, message):
         with self.lock:
@@ -121,9 +128,11 @@ def main():
     parser.add_argument('--config', required=True)
     args = parser.parse_args()
     try:
-        with StartupProgress() as progress:
+        with StartupProgress(heartbeat_seconds=None) as progress:
             progress.report(f'Reading configuration {args.config}')
             config = config_from_file(args.config)
+            if config['server']['startup_heartbeat_seconds'] is not None:
+                progress.start_heartbeat(config['server']['startup_heartbeat_seconds'])
             app = create_app(config, progress=progress.report)
             scheme = 'HTTPS' if config['server'].get('tls') else 'HTTP'
             progress.report(f'Model loaded; starting {scheme} listener on '

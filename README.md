@@ -12,6 +12,6 @@ ksh scripts/run-server.ksh --config iso20022.toml
 
 Connect an MCP client to `http://127.0.0.1:8000/mcp`. Use `fixture.toml` for fast synthetic tests. The full ISO snapshot can take several minutes to load before the server begins listening. Run the opt-in full HTTP smoke test with `RUN_ISO_FULL=1 ksh scripts/test.ksh -q tests/test_iso_full.py`. The [Zensical documentation](docs/index.md) covers model downloads, configuration, tools, and HTTPS deployment. Build it with `ksh scripts/docs.ksh build --strict`.
 
-The run command prints startup phases and elapsed time to standard error. During long model-loading phases it prints a heartbeat every 15 seconds.
+The run command prints startup phases and elapsed time to standard error. During long model-loading phases it prints a heartbeat every 30 seconds by default. Set `server.startup_heartbeat_seconds` to a positive number to change the interval, or `"never"` to disable heartbeat lines.
 
 For direct HTTPS on port 8443, use `ksh scripts/run-server.ksh --config iso20022-https.toml` with the current unauthenticated deployment setting. The certificate paths are in that configuration.

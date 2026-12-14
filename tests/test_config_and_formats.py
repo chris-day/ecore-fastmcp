@@ -16,6 +16,39 @@ def test_distinct_configurations_and_schema_items():
     assert 'Ecore type' in iso.fetch(item['id'])['title']
     assert iso.schema()['coverage']['objects'] == 5
     assert config_from_file(str(ROOT / 'fixture.toml'))['server']['service_name'] == 'ecore-fastmcp'
+    assert config_from_file(str(ROOT / 'fixture.toml'))['server']['startup_heartbeat_seconds'] == 30
+
+
+@pytest.mark.parametrize(('value', 'expected'), [('never', None), (0.02, 0.02), (45, 45)])
+def test_startup_heartbeat_configuration(tmp_path, value, expected):
+    config = tmp_path / 'config.toml'
+    fixture = ROOT / 'tests' / 'fixtures'
+    encoded = f'"{value}"' if isinstance(value, str) else str(value)
+    config.write_text(f'''[model]
+metamodels = ["{fixture / 'iso-fixture.ecore'}"]
+resources = ["{fixture / 'iso-process.xmi'}"]
+allowed_roots = ["{fixture}"]
+[server]
+startup_heartbeat_seconds = {encoded}
+citation_base_url = "https://example.test"
+''')
+    assert config_from_file(str(config))['server']['startup_heartbeat_seconds'] == expected
+
+
+@pytest.mark.parametrize('value', ['0', '-1', 'true', '"Never"', '"off"'])
+def test_startup_heartbeat_rejects_invalid_values(tmp_path, value):
+    config = tmp_path / 'config.toml'
+    fixture = ROOT / 'tests' / 'fixtures'
+    config.write_text(f'''[model]
+metamodels = ["{fixture / 'iso-fixture.ecore'}"]
+resources = ["{fixture / 'iso-process.xmi'}"]
+allowed_roots = ["{fixture}"]
+[server]
+startup_heartbeat_seconds = {value}
+citation_base_url = "https://example.test"
+''')
+    with pytest.raises(ValueError, match='server.startup_heartbeat_seconds'):
+        config_from_file(str(config))
 
 
 @pytest.mark.parametrize('name', ['', '9starts-with-digit', 'has space', 'bad:colon',

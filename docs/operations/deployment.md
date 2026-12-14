@@ -33,7 +33,10 @@ its existing elapsed-time format.
 The launcher writes elapsed-time startup progress to standard error. It reports
 metamodel loading, EMF parsing, cross-file link scanning, model object counts,
 reference counts, and the point at which the model is ready for the HTTP listener.
-During a long phase, a heartbeat repeats the current phase every 15 seconds.
+During a long phase, a heartbeat repeats the current phase every 30 seconds by
+default. Set `server.startup_heartbeat_seconds` to a positive number of seconds
+to change the interval, or `"never"` to disable heartbeat lines. Startup phase
+messages still appear when heartbeats are disabled.
 PyEcore parsing does not expose a reliable percentage, so this phase reports
 elapsed time rather than a percentage. The HTTP server's own log confirms when
 the listener is accepting connections.
