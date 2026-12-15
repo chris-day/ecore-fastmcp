@@ -6,21 +6,15 @@ on:
       - main
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 concurrency:
   group: github-pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -36,5 +30,41 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wait for Pages artifact metadata
+        uses: actions/github-script@v8
+        with:
+          script: |
+            for (let attempt = 1; attempt <= 12; attempt++) {
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: context.runId,
+                name: 'github-pages',
+              });
+              const artifacts = data.artifacts.filter(artifact => artifact.name === 'github-pages');
+              if (artifacts.length === 1) {
+                core.info(`Pages artifact ${artifacts[0].id} is available`);
+                break;
+              }
+              if (artifacts.length > 1) {
+                throw new Error(`Expected one Pages artifact, found ${artifacts.length}`);
+              }
+              if (attempt === 12) {
+                throw new Error('Pages artifact metadata did not become available within 60 seconds');
+              }
+              await new Promise(resolve => setTimeout(resolve, 5000));
+            }
       - id: deployment
         uses: actions/deploy-pages@v5
