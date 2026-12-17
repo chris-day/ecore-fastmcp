@@ -19,3 +19,16 @@ Unknown `search_elements.type_id` values and invalid search limits remain tool e
 `fetch.id` accepts an evidence ID from `search`, a full graph ID from `search_elements`, a unique `xmi:id`, or a full Ecore type ID from `ecore://schema`. Successful graph and XMI lookups return the canonical evidence ID and URL. An unknown ID returns `found: false` with `url: null`. The HTTP `/evidence/{item_id}` route continues to return 404 for unknown IDs.
 
 For `describe_type` and the optional `search_elements.type_id`, use a class name such as `BusinessTransaction`, or the full ID from `ecore://schema`, such as `urn:iso:std:iso:20022:2013:ecore#BusinessTransaction`. Standard Ecore fragment spelling (`#//BusinessTransaction`) is also accepted. A name shared by multiple packages requires the full ID. The server's initialization instructions tell clients to inspect `ecore://schema` and distinguish conceptual terms from actual Ecore classes.
+
+## Capability metadata for gateway integration
+
+The five native tool names above are unchanged. `capabilities/capabilities.json` assigns each one an immutable UUID, owner `ecore`, authority `repository`, contract version `2.0.0`, and public exposure. The companion `capabilities/capability.schema.json` defines the reviewed metadata shape. These files are build artifacts for the gateway; they do not add MCP tools or resources. Gateway names such as `ecore_search` are aliases managed by the gateway, while direct Ecore calls use `search`.
+
+Validate and export a release bundle with:
+
+```sh
+.venv/bin/python scripts/export_capabilities.py --output-dir /path/to/evidence/ecore
+sha256sum -c /path/to/evidence/ecore/SHA256SUMS
+```
+
+The export includes the package version, Git revision, worktree state, capability count, and SHA-256 digests. Review the bundle and its digest before pinning it in the gateway. Regenerate it after committing provider changes so the Git revision and worktree state describe the intended release.

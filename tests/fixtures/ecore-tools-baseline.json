@@ -1,0 +1,244 @@
+[
+  {
+    "annotations": {
+      "read_only_hint": true
+    },
+    "description": "Find citable model evidence by ID, name, or keyword.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "name": "search",
+    "output_schema": {
+      "properties": {
+        "results": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "url"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "results"
+      ],
+      "type": "object"
+    },
+    "title": "Search"
+  },
+  {
+    "annotations": {
+      "read_only_hint": true
+    },
+    "description": "Fetch evidence by search ID, graph ID, or unique XMI ID; missing IDs return found=false.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "name": "fetch",
+    "output_schema": {
+      "properties": {
+        "found": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "text": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "text",
+        "url"
+      ],
+      "type": "object"
+    },
+    "title": "Fetch"
+  },
+  {
+    "annotations": {
+      "read_only_hint": true
+    },
+    "description": "Describe an Ecore class by name or schema ID; absent classes return found=false and suggestions.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "type_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type_id"
+      ],
+      "type": "object"
+    },
+    "meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "name": "describe_type",
+    "output_schema": {
+      "additionalProperties": true,
+      "type": "object"
+    },
+    "title": "Describe Type"
+  },
+  {
+    "annotations": {
+      "read_only_hint": true
+    },
+    "description": "Find model objects by ID, name, or keywords; type_id accepts a class name or schema ID.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "default": 20,
+          "type": "integer"
+        },
+        "query": {
+          "type": "string"
+        },
+        "type_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "name": "search_elements",
+    "output_schema": {
+      "additionalProperties": true,
+      "type": "object"
+    },
+    "title": "Search Elements"
+  },
+  {
+    "annotations": {
+      "read_only_hint": true
+    },
+    "description": "Traverse links by graph, evidence, or unique XMI ID; invalid requests return found=false.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "depth": {
+          "default": 1,
+          "type": "integer"
+        },
+        "direction": {
+          "default": "both",
+          "type": "string"
+        },
+        "element_id": {
+          "type": "string"
+        },
+        "limit": {
+          "default": 100,
+          "type": "integer"
+        },
+        "reference_types": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "element_id"
+      ],
+      "type": "object"
+    },
+    "meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "name": "get_neighborhood",
+    "output_schema": {
+      "additionalProperties": true,
+      "type": "object"
+    },
+    "title": "Get Neighborhood"
+  }
+]
