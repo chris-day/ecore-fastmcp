@@ -15,3 +15,13 @@ Connect an MCP client to `http://127.0.0.1:8000/mcp`. Use `fixture.toml` for fas
 The run command prints startup phases and elapsed time to standard error. During long model-loading phases it prints a heartbeat every 30 seconds by default. Set `server.startup_heartbeat_seconds` to a positive number to change the interval, or `"never"` to disable heartbeat lines.
 
 For direct HTTPS on port 8443, use `ksh scripts/run-server.ksh --config iso20022-https.toml` with the current unauthenticated deployment setting. The certificate paths are in that configuration.
+
+## Optional systemd integration
+
+Use `Type=notify` and `NotifyAccess=main` with the foreground server command.
+Allow enough `TimeoutStartSec` for a cold start. Startup phases appear in
+`systemctl --user status mcp-ecore.service`. Readiness follows ASGI startup
+and listener binding. Shutdown reports draining before Uvicorn closes
+connections.
+Use `journalctl --user -u mcp-ecore.service -f` for logs.
+Without `NOTIFY_SOCKET` the normal standalone launch path is unchanged.

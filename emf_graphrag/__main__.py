@@ -8,6 +8,7 @@ import time
 from starlette.responses import HTMLResponse, PlainTextResponse
 from fastmcp import FastMCP
 from uvicorn.config import LOGGING_CONFIG
+from . import service
 from .core import Snapshot, config_from_file
 
 
@@ -38,6 +39,7 @@ class StartupProgress:
     def report(self, message):
         with self.lock:
             self.phase = message
+            service.notify(message)
             print(f'[startup +{time.monotonic() - self.started:.0f}s] {message}',
                   file=sys.stderr, flush=True)
 
@@ -49,7 +51,10 @@ class StartupProgress:
 
 
 def create_app(config, progress=None):
-    snapshot = Snapshot(config, progress=progress)
+    return _build_mcp(Snapshot(config, progress=progress))
+
+
+def _build_mcp(snapshot):
     mcp = FastMCP('EMF GraphRAG', instructions=(
         'This server exposes a read-only snapshot of Ecore types and EMF model objects. '
         'Read ecore://schema to discover actual type IDs and model coverage before querying. '
@@ -133,7 +138,12 @@ def main():
             config = config_from_file(args.config)
             if config['server']['startup_heartbeat_seconds'] is not None:
                 progress.start_heartbeat(config['server']['startup_heartbeat_seconds'])
-            app = create_app(config, progress=progress.report)
+            if service.enabled():
+                snapshot = Snapshot(config, progress=progress.report)
+                app = _build_mcp(snapshot)
+                summary = f"{snapshot.revision}, {len(snapshot.nodes):,} objects"
+            else:
+                app = create_app(config, progress=progress.report)
             scheme = 'HTTPS' if config['server'].get('tls') else 'HTTP'
             progress.report(f'Model loaded; starting {scheme} listener on '
                             f'{config["server"]["host"]}:{config["server"]["port"]}/mcp')
@@ -141,6 +151,11 @@ def main():
         uvicorn_config = {'log_config': _uvicorn_logging_config(config['server']['service_name'])}
         if tls:
             uvicorn_config.update(ssl_certfile=str(tls['certfile']), ssl_keyfile=str(tls['keyfile']))
+        if service.enabled():
+            service.run(app.http_app(path='/mcp'), host=config['server']['host'],
+                        port=config['server']['port'], **uvicorn_config,
+                        status=f"Serving MCP, {summary} loaded in {time.monotonic()-progress.started:.1f}s")
+            return 0
         app.run(transport='http', host=config['server']['host'], port=config['server']['port'],
                 path='/mcp', show_banner=False, uvicorn_config=uvicorn_config)
     except KeyboardInterrupt:
